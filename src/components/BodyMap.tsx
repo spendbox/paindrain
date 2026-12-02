@@ -345,7 +345,7 @@ export default function BodyMap({
       </div>
 
       <p className="hint bm-status" aria-live="polite">
-        {last ? `✓ ${getArea(last)?.label} added` : "Tap every place that hurts. You can choose more than one."}
+        {last ? `${getArea(last)?.label} added` : value.length ? "Tap again to remove an area." : "Tap every place that hurts. You can choose more than one."}
       </p>
       <div className="chips">
         {value.map((v) => (
@@ -354,8 +354,8 @@ export default function BodyMap({
           </button>
         ))}
       </div>
-      <details style={{ width: "100%" }}>
-        <summary className="hint">Can&apos;t find it? Choose from a list</summary>
+      <details className="list-pick">
+        <summary>Can&apos;t find it? Choose from a list</summary>
         <div className="options two">
           {BODY_AREAS.map((a) => (
             <button type="button" key={a.id} className="opt" aria-pressed={value.includes(a.id)} onClick={() => toggle(a.id)}>
@@ -365,5 +365,47 @@ export default function BodyMap({
         </div>
       </details>
     </div>
+  );
+}
+
+/** Still, non-tappable figure used as an illustration (e.g. on the home page). */
+export function BodyFigure({ sex = "female", dots = [], className }: { sex?: BodySex; dots?: string[]; className?: string }) {
+  const uid = useId().replace(/:/g, "");
+  const b = buildBody(sex);
+  const parts = [b.L.leg, b.R.leg, b.L.foot, b.R.foot, b.torso, b.neck, b.head, b.L.arm, b.R.arm, b.L.hand, b.R.hand];
+  const marks = zones("front", b).filter((z) => dots.includes(z.id));
+  const id = (k: string) => `${uid}-${k}`;
+  return (
+    <svg viewBox="0 0 300 650" className={className} aria-hidden="true">
+      <defs>
+        <radialGradient id={id("halo")}>
+          <stop offset="0" stopColor="var(--bm-pain)" stopOpacity="0.4" />
+          <stop offset="1" stopColor="var(--bm-pain)" stopOpacity="0" />
+        </radialGradient>
+        <linearGradient id={id("fade")} x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0.55" stopColor="#fff" />
+          <stop offset="1" stopColor="#fff" stopOpacity="0" />
+        </linearGradient>
+        <mask id={id("mask")}>
+          <rect width="300" height="650" fill={`url(#${id("fade")})`} />
+        </mask>
+      </defs>
+      <g mask={`url(#${id("mask")})`}>
+        <g fill="none" stroke="var(--bm-line)" strokeWidth={2.4} strokeLinejoin="round">
+          {parts.map((d, i) => <path d={d} key={i} />)}
+        </g>
+        <g fill="var(--bm-fill)">{parts.map((d, i) => <path d={d} key={i} />)}</g>
+        <g fill="none" stroke="var(--bm-line)" strokeOpacity={0.55} strokeWidth={1.2} strokeLinecap="round">
+          {guides("front", b).map((d, i) => <path d={d} key={i} />)}
+        </g>
+      </g>
+      {marks.map((z) => (
+        <g key={z.id}>
+          <circle cx={z.dot[0]} cy={z.dot[1]} r={30} fill={`url(#${id("halo")})`} />
+          <circle cx={z.dot[0]} cy={z.dot[1]} r={11} fill="var(--bm-pain)" fillOpacity={0.22} className="bm-ring" />
+          <circle cx={z.dot[0]} cy={z.dot[1]} r={6.5} fill="var(--bm-pain)" stroke="#fff" strokeWidth={2.5} />
+        </g>
+      ))}
+    </svg>
   );
 }

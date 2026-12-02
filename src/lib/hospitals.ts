@@ -2,8 +2,8 @@
 // TODO before launch: confirm every number and address with each hospital, and add private 24-hour hospitals.
 
 export const EMERGENCY_NUMBERS = [
-  { label: "Nigeria emergency line", number: "112" },
-  { label: "Lagos State emergency line", number: "767" },
+  { label: "Emergency", number: "112" },
+  { label: "Lagos emergency", number: "767" },
 ];
 
 export const LAGOS_HOSPITALS = [
