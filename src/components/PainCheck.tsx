@@ -179,7 +179,12 @@ export default function PainCheck() {
       {step === 1 && (
         <>
           <h1>Where does it hurt?</h1>
-          <BodyMap value={a.areas} onChange={(v) => set("areas", v)} />
+          <BodyMap
+            value={a.areas}
+            onChange={(v) => set("areas", v)}
+            sex={a.sex === "female" || a.sex === "male" ? a.sex : ""}
+            onSexChange={(v) => set("sex", v)}
+          />
         </>
       )}
 
