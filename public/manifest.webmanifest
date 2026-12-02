@@ -1,0 +1,12 @@
+{
+  "name": "Synapse",
+  "short_name": "Synapse",
+  "description": "Find the right help for your pain in Lagos.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f7f5f0",
+  "theme_color": "#0f6e5c",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
