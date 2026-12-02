@@ -4,8 +4,8 @@ import { useId, useState } from "react";
 import { BODY_AREAS, getArea } from "@/lib/bodyAreas";
 
 /* ------------------------------------------------------------------
-   A shaded human figure drawn from smooth outlines.
-   - Body proportions change with sex (shoulders, waist, hips, limbs, hair).
+   A clean, light outline figure drawn from smooth curves.
+   - Body proportions change with sex (shoulders, waist, hips, limbs).
    - Tap zones are clipped to the real body outline, so they follow its shape.
    - Front view: the person's right is on the viewer's left. Back view: the opposite.
 ------------------------------------------------------------------- */
@@ -103,111 +103,47 @@ function buildBody(sex: BodySex) {
       leg: smooth(limb(legCentre(), sign)),
       foot: smooth(offsetShape([ankle, 588], FOOT, sign, sex === "female" ? 0.92 : 1)),
       ear: { cx: CX + sign * 26.5 * hs, cy: 64 },
-      fingers: [-3, 1, 5].map((fx) => {
-        const x = wrist + sign * (3 + fx * p.arm);
-        return `M${x.toFixed(1)},${(352 + 30 * p.arm).toFixed(1)} l${(sign * 0.6).toFixed(1)},${(16 * p.arm).toFixed(1)}`;
-      }),
-      thumb: `M${(wrist - sign * 5 * p.arm).toFixed(1)},${(352 + 14 * p.arm).toFixed(1)} q${(-sign * 4).toFixed(1)},10 ${(-sign * 1).toFixed(1)},${(20 * p.arm).toFixed(1)}`,
     };
   };
 
-  return { p, torso, neck, head, L: side(-1), R: side(1) };
+  return { p, torso, neck, head, L: side(-1), R: side(1), armC: armCentre(), legC: legCentre() };
 }
 
 type Body = ReturnType<typeof buildBody>;
 
-function hair(sex: BodySex, view: View, b: Body): string[] {
-  const s = b.p.head;
-  const sc = (pts: Pt[]) => smooth(symmetric(pts.map(([dx, y]) => [dx * s, 62 + (y - 62) * s] as Pt)));
-  if (sex === "male") {
-    return view === "front"
-      ? [sc([[0, 17], [16, 20], [26, 33], [27.5, 48], [24, 44], [17, 34], [8, 31], [0, 31]])]
-      : [sc([[0, 17], [16, 20], [26.5, 34], [28, 56], [25, 80], [16, 88], [0, 90]])];
+/** x offset of a limb centre line at height y. */
+function centreAt(c: [number, number, number][], y: number): number {
+  if (y <= c[0][1]) return c[0][0];
+  for (let i = 1; i < c.length; i++) {
+    if (y <= c[i][1]) {
+      const t = (y - c[i - 1][1]) / (c[i][1] - c[i - 1][1]);
+      return c[i - 1][0] + t * (c[i][0] - c[i - 1][0]);
+    }
   }
-  const cap =
-    view === "front"
-      ? sc([[0, 15], [17, 18], [28, 32], [29.5, 52], [26, 46], [19, 33], [8, 28], [0, 28]])
-      : sc([[0, 15], [17, 18], [28, 33], [29.5, 58], [26, 84], [15, 92], [0, 94]]);
-  const bun = `M${CX - 17},14 a17,15 0 1,0 34,0 a17,15 0 1,0 -34,0Z`;
-  return [bun, cap];
+  return c[c.length - 1][0];
 }
 
-function clothing(sex: BodySex, view: View, b: Body): string[] {
-  const { hip, crotch, chest } = b.p;
-  const briefs = smooth(
-    symmetric(
-      view === "front"
-        ? [[hip - 2, 300], [hip + 1.5, 322], [hip - 6, 336], [crotch + 6, 350], [6, 360]]
-        : [[hip - 2, 298], [hip + 1.5, 322], [hip - 2, 342], [crotch + 12, 360], [6, 366]],
-    ),
-  );
-  const out = [briefs];
-  if (sex === "female") {
-    out.push(
-      smooth(
-        symmetric(
-          view === "front"
-            ? [[6, 170], [chest - 8, 164], [chest + 2, 176], [chest + 1, 200], [chest - 10, 206], [20, 206], [6, 200]]
-            : [[6, 178], [chest, 176], [chest + 2, 186], [chest + 1, 198], [6, 198]],
-        ),
-      ),
-    );
-  }
-  return out;
-}
-
-/** Faint anatomy lines that make the figure read as a real body. */
-function details(sex: BodySex, view: View, b: Body): string[] {
+/** Very light guide lines so the outline reads as front or back. */
+function guides(view: View, b: Body): string[] {
   const { p } = b;
+  const X = (sg: number, dx: number) => (CX + sg * dx).toFixed(1);
   const out: string[] = [];
-  const both = (fn: (s: 1 | -1) => string) => out.push(fn(-1), fn(1));
-  const X = (s: number, dx: number) => (CX + s * dx).toFixed(1);
-  const knees = (y: number) =>
-    both((s) => `M${X(s, p.knee - 8)},${y} Q${X(s, p.knee)},${y + 9} ${X(s, p.knee + 8)},${y}`);
-  const elbows = (y: number) =>
-    both((s) => `M${X(s, p.sh + 1)},${y} q${(s * 6).toFixed(1)},4 ${(s * 12).toFixed(1)},0`);
-
+  const both = (fn: (sg: 1 | -1) => string) => out.push(fn(-1), fn(1));
   if (view === "front") {
-    both((s) => `M${X(s, 6)},124 Q${X(s, 24)},118 ${X(s, p.trap + 4)},127`); // collarbones
-    out.push(`M${CX - 2.5},262 a2.5,3 0 1,0 5,0 a2.5,3 0 1,0 -5,0`); // navel
-    knees(452);
-    both((s) => `M${X(s, p.knee - 6)},440 Q${X(s, p.knee)},432 ${X(s, p.knee + 6)},440`);
-    elbows(244);
-    both((s) => `M${X(s, p.knee - 9)},505 Q${X(s, p.knee - 7)},535 ${X(s, p.ankle - 2)},570`); // shins
-    if (sex === "male") {
-      both((s) => `M${X(s, 4)},178 Q${X(s, 30)},188 ${X(s, p.chest - 6)},166`); // chest
-      out.push(`M${CX},186 L${CX},252`);
-      [206, 226, 246].forEach((y) => both((s) => `M${X(s, 3)},${y} Q${X(s, 12)},${y + 3} ${X(s, 20)},${y - 1}`));
-      both((s) => `M${X(s, p.chest - 12)},204 Q${X(s, p.waist - 6)},244 ${X(s, 26)},290`); // obliques
-      both((s) => `M${X(s, p.sh - 14)},136 Q${X(s, p.sh - 18)},160 ${X(s, p.sh - 8)},180`); // deltoids
-    } else {
-      both((s) => `M${X(s, p.waist - 6)},236 Q${X(s, p.waist - 10)},262 ${X(s, p.hip - 22)},298`);
-      out.push(`M${CX},214 L${CX},244`);
-    }
+    both((sg) => `M${X(sg, 6)},124 Q${X(sg, 22)},119 ${X(sg, p.trap + 2)},127`);
+    out.push(`M${CX - 2},262 a2,2.5 0 1,0 4,0 a2,2.5 0 1,0 -4,0`);
   } else {
-    out.push(`M${CX},122 C${CX - 1},180 ${CX + 1},240 ${CX},298`); // spine
-    both((s) => `M${X(s, 14)},150 Q${X(s, 38)},144 ${X(s, 42)},170 Q${X(s, 36)},198 ${X(s, 16)},196`); // shoulder blades
-    both((s) => `M${X(s, 12)},292 a2.5,2 0 1,0 0.1,0`); // lower-back dimples
-    out.push(`M${CX},300 L${CX},352`);
-    both((s) => `M${X(s, 4)},360 Q${X(s, 22)},368 ${X(s, p.hip - 10)},354`); // gluteal folds
-    both((s) => `M${X(s, p.knee - 9)},462 Q${X(s, p.knee)},456 ${X(s, p.knee + 9)},462`); // knee creases
-    both((s) => `M${X(s, p.knee - 7)},482 Q${X(s, p.knee - 2)},508 ${X(s, p.knee - 2)},532`); // calves
-    both((s) => `M${X(s, p.knee + 7)},482 Q${X(s, p.knee + 3)},508 ${X(s, p.knee - 1)},532`);
-    out.push(`M${CX - 6},84 L${CX - 7},104 M${CX + 6},84 L${CX + 7},104`); // neck tendons
-    elbows(238);
-    if (sex === "male") {
-      both((s) => `M${X(s, 20)},208 Q${X(s, p.chest - 6)},222 ${X(s, p.waist - 2)},252`); // lats
-    }
+    out.push(`M${CX},124 C${CX - 1},190 ${CX + 1},250 ${CX},300`);
+    both((sg) => `M${X(sg, 4)},360 Q${X(sg, 22)},367 ${X(sg, p.hip - 12)},354`);
   }
-  out.push(...b.L.fingers, ...b.R.fingers);
-  if (view === "front") out.push(b.L.thumb, b.R.thumb);
-  return out.filter(Boolean);
+  both((sg) => `M${X(sg, p.knee - 7)},${view === "front" ? 452 : 462} Q${X(sg, p.knee)},${view === "front" ? 459 : 457} ${X(sg, p.knee + 7)},${view === "front" ? 452 : 462}`);
+  return out;
 }
 
 /* ---------------- Tap zones ---------------- */
 
 type ClipKey = "body" | "torso" | "neck" | "head" | "armL" | "armR" | "legL" | "legR";
-type Zone = { id: string; clip: ClipKey } & (
+type Zone = { id: string; clip: ClipKey; dot: Pt } & (
   | { kind: "rect"; x: number; y: number; w: number; h: number }
   | { kind: "ellipse"; cx: number; cy: number; rx: number; ry: number }
 );
@@ -216,10 +152,13 @@ function zones(view: View, b: Body): Zone[] {
   const { p } = b;
   const out: Zone[] = [];
   const band = (id: string, clip: ClipKey, half: number, y1: number, y2: number): Zone =>
-    ({ id, clip, kind: "rect", x: CX - half, y: y1, w: half * 2, h: y2 - y1 });
-  const sideRect = (id: string, clip: ClipKey, s: 1 | -1, d1: number, d2: number, y1: number, y2: number): Zone => {
+    ({ id, clip, kind: "rect", x: CX - half, y: y1, w: half * 2, h: y2 - y1, dot: [CX, (y1 + y2) / 2] });
+  const sideRect = (id: string, clip: ClipKey, s: 1 | -1, d1: number, d2: number, y1: number, y2: number, dotDx?: number, dotY?: number): Zone => {
     const a = CX + s * d1, c = CX + s * d2;
-    return { id, clip, kind: "rect", x: Math.min(a, c), y: y1, w: Math.abs(c - a), h: y2 - y1 };
+    const dy = dotY ?? (y1 + y2) / 2;
+    let dx = dotDx;
+    if (dx === undefined) dx = clip.startsWith("leg") ? centreAt(b.legC, dy) : clip.startsWith("arm") ? centreAt(b.armC, Math.min(dy, 352)) + (dy > 352 ? 3 : 0) : (d1 + d2) / 2;
+    return { id, clip, kind: "rect", x: Math.min(a, c), y: y1, w: Math.abs(c - a), h: y2 - y1, dot: [CX + s * dx, dy] };
   };
   // Which body side (person's left/right) is on the viewer's left/right.
   const personSide = (s: 1 | -1) => (view === "front" ? (s < 0 ? "r" : "l") : s < 0 ? "l" : "r");
@@ -232,11 +171,11 @@ function zones(view: View, b: Body): Zone[] {
     for (const s of sides) {
       const k = personSide(s);
       out.push(
-        sideRect(`hip_${k}`, "body", s, p.hip - 13, p.hip + 14, 284, 352),
+        sideRect(`hip_${k}`, "body", s, p.hip - 13, p.hip + 14, 284, 352, p.hip - 6, 316),
         sideRect(`thigh_${k}`, leg(s), s, 0, 120, 352, 438),
         sideRect(`knee_${k}`, leg(s), s, 0, 120, 438, 480),
         sideRect(`leg_${k}`, leg(s), s, 0, 120, 480, 574),
-        sideRect(`foot_${k}`, leg(s), s, 0, 120, 574, 640),
+        sideRect(`foot_${k}`, leg(s), s, 0, 120, 574, 640, undefined, 598),
       );
     }
   } else {
@@ -244,11 +183,11 @@ function zones(view: View, b: Body): Zone[] {
     for (const s of sides) {
       const k = personSide(s);
       out.push(
-        sideRect(`buttock_${k}`, "body", s, 0, p.hip + 12, 300, 372),
+        sideRect(`buttock_${k}`, "body", s, 0, p.hip + 12, 300, 372, p.hip - 26, 336),
         sideRect(`hamstring_${k}`, leg(s), s, 0, 120, 372, 446),
         sideRect(`knee_${k}`, leg(s), s, 0, 120, 446, 478),
         sideRect(`calf_${k}`, leg(s), s, 0, 120, 478, 574),
-        sideRect(`foot_${k}`, leg(s), s, 0, 120, 574, 640),
+        sideRect(`foot_${k}`, leg(s), s, 0, 120, 574, 640, undefined, 598),
       );
     }
   }
@@ -256,13 +195,13 @@ function zones(view: View, b: Body): Zone[] {
     const k = personSide(s);
     out.push(
       sideRect(`arm_${k}`, arm(s), s, 0, 160, 166, 350),
-      sideRect(`hand_${k}`, arm(s), s, 0, 160, 350, 470),
-      { id: `shoulder_${k}`, clip: "body", kind: "ellipse", cx: CX + s * (p.sh - 7), cy: 148, rx: 22, ry: 25 },
+      sideRect(`hand_${k}`, arm(s), s, 0, 160, 350, 470, undefined, 378),
+      { id: `shoulder_${k}`, clip: "body", kind: "ellipse", cx: CX + s * (p.sh - 7), cy: 148, rx: 22, ry: 25, dot: [CX + s * (p.sh - 7), 150] },
     );
   }
   out.push(
     band(view === "front" ? "neck_front" : "neck_back", "neck", 30, 92, 126),
-    band(view === "front" ? "head" : "head_back", "head", 40, 0, 104),
+    { ...band(view === "front" ? "head" : "head_back", "head", 40, 0, 104), dot: [CX, 58] },
   );
   return out;
 }
@@ -324,34 +263,10 @@ export default function BodyMap({
         <span className="bm-side-label right">{view === "front" ? "Left" : "Right"}</span>
         <svg viewBox="0 0 300 650" role="group" aria-label={`${shownSex} body, ${view} view`} key={`${shownSex}-${view}`} className="bm-svg">
           <defs>
-            <linearGradient id={id("skin")} x1="0" x2="1" y1="0" y2="0">
-              <stop offset="0" stopColor="#5e3520" />
-              <stop offset="0.16" stopColor="#7f4b2d" />
-              <stop offset="0.42" stopColor="#a36a43" />
-              <stop offset="0.58" stopColor="#9c623c" />
-              <stop offset="0.84" stopColor="#7a472a" />
-              <stop offset="1" stopColor="#57311d" />
-            </linearGradient>
-            <linearGradient id={id("cloth")} x1="0" x2="1" y1="0" y2="0">
-              <stop offset="0" stopColor="#2e3a40" />
-              <stop offset="0.45" stopColor="#4b5b63" />
-              <stop offset="1" stopColor="#2a353a" />
-            </linearGradient>
-            <linearGradient id={id("hair")} x1="0" x2="1" y1="0" y2="1">
-              <stop offset="0" stopColor="#2a1d17" />
-              <stop offset="1" stopColor="#0e0907" />
-            </linearGradient>
-            <filter id={id("blur")} x="-30%" y="-30%" width="160%" height="160%">
-              <feGaussianBlur stdDeviation="5" />
-            </filter>
-            <radialGradient id={id("floor")} cx="0.5" cy="0.5" r="0.5">
-              <stop offset="0" stopColor="#000" stopOpacity="0.22" />
-              <stop offset="1" stopColor="#000" stopOpacity="0" />
-            </radialGradient>
-            <radialGradient id={id("light")} cx="0.42" cy="0.28" r="0.75">
-              <stop offset="0" stopColor="#fff" stopOpacity="0.16" />
-              <stop offset="0.5" stopColor="#fff" stopOpacity="0" />
-              <stop offset="1" stopColor="#000" stopOpacity="0.12" />
+            <radialGradient id={id("halo")}>
+              <stop offset="0" stopColor="var(--bm-pain)" stopOpacity="0.38" />
+              <stop offset="0.55" stopColor="var(--bm-pain)" stopOpacity="0.14" />
+              <stop offset="1" stopColor="var(--bm-pain)" stopOpacity="0" />
             </radialGradient>
             {(Object.keys(clipPaths) as ClipKey[]).map((k) => (
               <clipPath id={id(`clip-${k}`)} key={k}>
@@ -360,47 +275,36 @@ export default function BodyMap({
             ))}
           </defs>
 
-          <ellipse cx={CX} cy={628} rx={70} ry={10} fill={`url(#${id("floor")})`} />
-
-          {/* back hair (bun) sits behind the head */}
-          {shownSex === "female" && <path d={hair(shownSex, view, b)[0]} fill={`url(#${id("hair")})`} />}
-
-          {/* outline pass, then skin pass -> one clean silhouette */}
-          <g fill="none" stroke="#3b2113" strokeWidth={3} strokeLinejoin="round">
+          {/* outline pass, then fill pass -> one clean silhouette with a single soft outline */}
+          <g fill="none" stroke="var(--bm-line)" strokeWidth={2.4} strokeLinejoin="round">
             {parts.map((d, i) => <path d={d} key={i} />)}
-            <ellipse cx={b.L.ear.cx} cy={b.L.ear.cy} rx={5} ry={9} />
-            <ellipse cx={b.R.ear.cx} cy={b.R.ear.cy} rx={5} ry={9} />
+            <ellipse cx={b.L.ear.cx} cy={b.L.ear.cy} rx={4.5} ry={8} />
+            <ellipse cx={b.R.ear.cx} cy={b.R.ear.cy} rx={4.5} ry={8} />
           </g>
-          <g fill={`url(#${id("skin")})`}>
-            <ellipse cx={b.L.ear.cx} cy={b.L.ear.cy} rx={5} ry={9} />
-            <ellipse cx={b.R.ear.cx} cy={b.R.ear.cy} rx={5} ry={9} />
+          <g fill="var(--bm-fill)">
+            <ellipse cx={b.L.ear.cx} cy={b.L.ear.cy} rx={4.5} ry={8} />
+            <ellipse cx={b.R.ear.cx} cy={b.R.ear.cy} rx={4.5} ry={8} />
             {parts.map((d, i) => <path d={d} key={i} />)}
           </g>
-          {/* soft overall light from upper left */}
-          <rect x="0" y="0" width="300" height="650" fill={`url(#${id("light")})`} clipPath={`url(#${id("clip-body")})`} pointerEvents="none" />
-
-          <g fill="none" stroke="#3a1d0e" strokeOpacity={0.32} strokeWidth={1.3} strokeLinecap="round">
-            {details(shownSex, view, b).map((d, i) => <path d={d} key={i} />)}
+          {/* a few very light guide lines (collarbones, spine, knees) */}
+          <g fill="none" stroke="var(--bm-line)" strokeOpacity={0.55} strokeWidth={1.2} strokeLinecap="round" pointerEvents="none">
+            {guides(view, b).map((d, i) => <path d={d} key={i} />)}
           </g>
 
-          <g fill={`url(#${id("cloth")})`}>
-            {clothing(shownSex, view, b).map((d, i) => <path d={d} key={i} />)}
-          </g>
-          <g fill={`url(#${id("hair")})`}>
-            {hair(shownSex, view, b).slice(shownSex === "female" ? 1 : 0).map((d, i) => <path d={d} key={i} />)}
-          </g>
-
-          {/* soft red glow for chosen areas: blurred, then kept inside the body outline */}
+          {/* soft round halo around each chosen area, kept inside the body outline */}
           <g clipPath={`url(#${id("clip-body")})`} pointerEvents="none">
-            <g filter={`url(#${id("blur")})`} className="glow">
-              {zoneList.filter((z) => value.includes(z.id)).map((z) =>
-                z.kind === "rect" ? (
-                  <rect key={z.id} x={z.x} y={z.y} width={z.w} height={z.h} fill="#ef1f3a" fillOpacity={0.62} clipPath={`url(#${id(`clip-${z.clip}`)})`} />
-                ) : (
-                  <ellipse key={z.id} cx={z.cx} cy={z.cy} rx={z.rx - 3} ry={z.ry - 3} fill="#ef1f3a" fillOpacity={0.62} clipPath={`url(#${id(`clip-${z.clip}`)})`} />
-                ),
-              )}
-            </g>
+            {zoneList.filter((z) => value.includes(z.id)).map((z) => (
+              <circle key={z.id} cx={z.dot[0]} cy={z.dot[1]} r={30} fill={`url(#${id("halo")})`} />
+            ))}
+          </g>
+          {/* marker dot on each chosen area */}
+          <g pointerEvents="none">
+            {zoneList.filter((z) => value.includes(z.id)).map((z) => (
+              <g key={z.id} className="bm-dot">
+                <circle cx={z.dot[0]} cy={z.dot[1]} r={11} fill="var(--bm-pain)" fillOpacity={0.22} className="bm-ring" />
+                <circle cx={z.dot[0]} cy={z.dot[1]} r={6.5} fill="var(--bm-pain)" stroke="#fff" strokeWidth={2.5} />
+              </g>
+            ))}
           </g>
 
           {/* tap zones */}
