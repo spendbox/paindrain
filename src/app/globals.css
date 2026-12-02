@@ -308,3 +308,46 @@ details.list-pick .options { margin-top: 8px; }
 /* ---------- Footer ---------- */
 footer.foot { max-width: 560px; margin: 8px auto 40px; padding: 0 16px; color: var(--faint); font-size: 0.8rem; text-align: center; }
 footer.foot a { color: var(--muted); }
+
+/* ---------- Possible causes & doctor card ---------- */
+.btn.white-brand { background: #fff; color: var(--brand); box-shadow: none; margin-top: 4px; position: relative; z-index: 1; }
+.cause-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.cause-list li { display: flex; gap: 12px; align-items: flex-start; }
+.cause-list h3 { margin: 0 0 2px; font-size: 0.98rem; }
+.cause-list p { margin: 0; color: var(--muted); font-size: 0.9rem; line-height: 1.45; }
+.cause-num { width: 28px; height: 28px; border-radius: 9px; background: var(--brand-soft); color: var(--brand); font-weight: 800; font-size: 0.85rem; display: grid; place-items: center; flex-shrink: 0; }
+.cause-list.check .cause-num { background: var(--amber-soft); color: var(--amber); }
+.cause-sub { display: flex; align-items: center; gap: 8px; margin: 20px 0 12px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--amber); font-weight: 750; font-size: 0.9rem; }
+.doctor-card { background: linear-gradient(165deg, #f4f1ff, #ebe6fd); border: 1.5px solid #d9d1fa; border-radius: var(--radius-lg); padding: 20px 18px; margin: 18px 0 12px; box-shadow: 0 10px 28px rgba(111, 92, 214, 0.14); }
+.icon-tile.lilac-solid { background: var(--lilac); color: #fff; width: 52px; height: 52px; border-radius: 16px; }
+.tag.lilac { background: #fff; color: var(--lilac); }
+.dot.lilac { background: #fff !important; color: var(--lilac) !important; }
+.doctor-perks { display: flex; flex-wrap: wrap; gap: 8px 14px; color: #4e3fa8; font-size: 0.85rem; font-weight: 650; margin-bottom: 14px; }
+.doctor-perks span { display: inline-flex; gap: 6px; align-items: center; }
+.btn.lilac-btn { background: var(--lilac); box-shadow: 0 8px 18px rgba(111, 92, 214, 0.3); }
+.btn.lilac-btn:hover { background: #5d4bc4; }
+
+/* ---------- Animated hero ---------- */
+.hero-anim { display: flex; flex-direction: column; align-items: center; margin: 6px -16px 18px; overflow: hidden; padding: 0 16px; }
+.hero-anim-stage { position: relative; }
+.hero-anim-figure { width: 100%; height: 100%; animation: figIn 0.6s ease; }
+@keyframes figIn { from { opacity: 0; transform: scale(0.97); } to { opacity: 1; transform: none; } }
+.fig-core { transition: r 0.3s ease, fill-opacity 0.3s ease; }
+.fig-halo { animation: haloIn 0.5s ease; transform-box: fill-box; transform-origin: center; }
+@keyframes haloIn { from { opacity: 0; transform: scale(0.4); } to { opacity: 1; transform: none; } }
+.hero-callout {
+  position: absolute; transform: translateY(-50%); white-space: nowrap; z-index: 2;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 8px 12px;
+  box-shadow: var(--shadow-lg); display: flex; flex-direction: column; line-height: 1.2;
+  animation: calloutIn 0.4s cubic-bezier(.2,.8,.2,1);
+}
+.hero-callout::after { content: ""; position: absolute; top: 50%; width: 14px; height: 1.5px; background: var(--line-strong); }
+.hero-callout.to-right::after { left: -15px; }
+.hero-callout.to-left::after { right: -15px; }
+.hero-callout-label { font-weight: 800; color: var(--ink); font-size: 0.95rem; }
+.hero-callout-hint { font-size: 0.78rem; font-weight: 700; color: var(--brand); margin-top: 2px; }
+@keyframes calloutIn { from { opacity: 0; transform: translateY(-50%) scale(0.9); } to { opacity: 1; transform: translateY(-50%); } }
+.hero-anim-dots { display: flex; gap: 5px; margin-top: 10px; }
+.hero-anim-dots span { width: 6px; height: 6px; border-radius: 99px; background: var(--line-strong); transition: all 0.3s; }
+.hero-anim-dots span.on { width: 18px; background: var(--brand); }
+@media (prefers-reduced-motion: reduce) { .hero-anim-figure, .fig-halo, .hero-callout { animation: none; } }

@@ -369,7 +369,7 @@ export default function BodyMap({
 }
 
 /** Still, non-tappable figure used as an illustration (e.g. on the home page). */
-export function BodyFigure({ sex = "female", dots = [], className }: { sex?: BodySex; dots?: string[]; className?: string }) {
+export function BodyFigure({ sex = "female", dots = [], active, className }: { sex?: BodySex; dots?: string[]; active?: string; className?: string }) {
   const uid = useId().replace(/:/g, "");
   const b = buildBody(sex);
   const parts = [b.L.leg, b.R.leg, b.L.foot, b.R.foot, b.torso, b.neck, b.head, b.L.arm, b.R.arm, b.L.hand, b.R.hand];
@@ -390,7 +390,7 @@ export function BodyFigure({ sex = "female", dots = [], className }: { sex?: Bod
           <rect width="300" height="650" fill={`url(#${id("fade")})`} />
         </mask>
       </defs>
-      <g mask={`url(#${id("mask")})`}>
+      <g>
         <g fill="none" stroke="var(--bm-line)" strokeWidth={2.4} strokeLinejoin="round">
           {parts.map((d, i) => <path d={d} key={i} />)}
         </g>
@@ -399,13 +399,24 @@ export function BodyFigure({ sex = "female", dots = [], className }: { sex?: Bod
           {guides("front", b).map((d, i) => <path d={d} key={i} />)}
         </g>
       </g>
-      {marks.map((z) => (
-        <g key={z.id}>
-          <circle cx={z.dot[0]} cy={z.dot[1]} r={30} fill={`url(#${id("halo")})`} />
-          <circle cx={z.dot[0]} cy={z.dot[1]} r={11} fill="var(--bm-pain)" fillOpacity={0.22} className="bm-ring" />
-          <circle cx={z.dot[0]} cy={z.dot[1]} r={6.5} fill="var(--bm-pain)" stroke="#fff" strokeWidth={2.5} />
-        </g>
-      ))}
+      {marks.map((z) => {
+        const on = active === undefined || active === z.id;
+        return (
+          <g key={z.id} className={`fig-dot${on ? " on" : ""}`}>
+            {on && <circle cx={z.dot[0]} cy={z.dot[1]} r={34} fill={`url(#${id("halo")})`} className="fig-halo" />}
+            {on && <circle cx={z.dot[0]} cy={z.dot[1]} r={11} fill="var(--bm-pain)" fillOpacity={0.22} className="bm-ring" />}
+            <circle cx={z.dot[0]} cy={z.dot[1]} r={on ? 7 : 4.5} fill="var(--bm-pain)" fillOpacity={on ? 1 : 0.45}
+              stroke="#fff" strokeWidth={on ? 2.5 : 1.5} className="fig-core" />
+          </g>
+        );
+      })}
     </svg>
   );
+}
+
+/** Marker position (in the 300×650 drawing) for every tap zone. */
+export function zoneDots(sex: BodySex, view: "front" | "back" = "front"): Record<string, [number, number]> {
+  const out: Record<string, [number, number]> = {};
+  for (const z of zones(view, buildBody(sex))) out[z.id] = z.dot;
+  return out;
 }

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { doctorReasons, possibleCauses } from "@/lib/causes";
 import { runDangerCheck } from "@/lib/danger";
 import { routeCheck } from "@/lib/routing";
 import { logDangerFlags, savePainCheck } from "@/lib/store";
@@ -39,6 +40,12 @@ export async function POST(req: Request) {
   // STEP 3: result and routing.
   const routing = routeCheck(answers);
   await savePainCheck(checkId, answers, "ok", saveAnswers);
-  const result: CheckResult = { status: "ok", checkId, ...routing };
+  const result: CheckResult = {
+    status: "ok",
+    checkId,
+    ...routing,
+    causes: possibleCauses(answers),
+    doctorReasons: doctorReasons(answers),
+  };
   return NextResponse.json(result);
 }

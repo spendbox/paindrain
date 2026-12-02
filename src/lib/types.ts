@@ -80,4 +80,8 @@ export type CheckResult =
       notes: string[];
       /** True when the answers mean oral pain relief medicines should not be sold to this person. */
       medicineBlocked: boolean;
+      /** Common possible causes. Never a diagnosis. */
+      causes: { title: string; detail: string; kind: "common" | "check" }[];
+      /** Why seeing a doctor matters for this person. */
+      doctorReasons: string[];
     };

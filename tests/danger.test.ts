@@ -114,3 +114,39 @@ describe("routing", () => {
     }
   });
 });
+
+import { doctorReasons, possibleCauses } from "@/lib/causes";
+import { BODY_AREAS } from "@/lib/bodyAreas";
+
+describe("possible causes", () => {
+  it("gives at least one cause for every body area, never 'you have', at most 6", () => {
+    for (const area of BODY_AREAS) {
+      if (area.id === "chest") continue; // chest always goes to hospital
+      for (const sex of ["female", "male"]) {
+        const c = possibleCauses(parse({ areas: [area.id], sex, worseWhen: ["period"], age: 60 }));
+        expect(c.length).toBeGreaterThan(0);
+        expect(c.length).toBeLessThanOrEqual(6);
+        expect(JSON.stringify(c)).not.toMatch(/you have/i);
+      }
+    }
+  });
+
+  it("back pain from driving mentions posture", () => {
+    const c = possibleCauses(parse({ job: "driver" }));
+    expect(c.map((x) => x.title).join(" ")).toMatch(/Posture/);
+  });
+
+  it("men never get period causes", () => {
+    const c = possibleCauses(parse({ areas: ["pelvis"], worseWhen: ["period"] }));
+    expect(JSON.stringify(c)).not.toMatch(/period|endometriosis/i);
+  });
+
+  it("sickle cell is listed first", () => {
+    expect(possibleCauses(parse({ conditions: ["sickle_cell"] }))[0].title).toMatch(/Sickle/);
+  });
+
+  it("doctor reasons always explain only a doctor can confirm", () => {
+    expect(doctorReasons(parse()).join(" ")).toMatch(/Only a doctor/);
+    expect(doctorReasons(parse({ duration: "gt_3m" }))[0]).toMatch(/4 weeks/);
+  });
+});

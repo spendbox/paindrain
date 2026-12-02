@@ -3,7 +3,7 @@ import {
   ArrowRight, Bike, ChevronRight, Clock, Dumbbell, FlaskConical, HeartPulse, Lock, Pill, ShieldCheck,
   Stethoscope, Activity, PersonStanding, Droplet, Flower2,
 } from "lucide-react";
-import { BodyFigure } from "@/components/BodyMap";
+import HeroAnimation from "@/components/HeroAnimation";
 
 const SERVICES = [
   { href: "/physio", icon: Activity, tone: "", title: "Physiotherapy", sub: "Clinic, home visit or video session" },
@@ -25,20 +25,7 @@ export default function Home() {
   return (
     <>
       <section className="hero">
-        <div className="hero-figure">
-          <BodyFigure sex="female" dots={["neck_front", "knee_l"]} />
-          <div className="float-card" style={{ left: "6%", top: "16%" }}>
-            Pain today
-            <b>
-              6 <span className="accent-txt">/ 10</span>
-            </b>
-          </div>
-          <div className="float-card" style={{ right: "4%", top: "58%" }}>
-            Suggested
-            <b>Physiotherapy</b>
-            <span className="accent-txt">Home visit</span>
-          </div>
-        </div>
+        <HeroAnimation />
 
         <h1>
           Where does it <span className="accent">hurt?</span>
